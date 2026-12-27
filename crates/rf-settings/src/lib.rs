@@ -3037,7 +3037,8 @@ impl Default for Settings {
             show_perf_info: false,
             notify_long_ops: true,
             sound_long_ops: false,
-            auto_update: true,
+            // This fork: no connection is made unless asked for, so update checks start off.
+            auto_update: false,
             beta_updates: UpdateChannel::Stable,
             dismissed_update: None,
             show_whats_new: true,

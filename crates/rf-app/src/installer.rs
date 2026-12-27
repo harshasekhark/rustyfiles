@@ -12,10 +12,11 @@ use velopack::sources::{GithubSource, UpdateSource};
 use velopack::{VelopackAsset, VelopackAssetFeed};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-pub const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+// This fork takes its updates from its own releases, never from upstream (an upstream build would replace this one).
+pub const REPO: &str = "https://github.com/harshasekhark/rustyfiles";
 /// Where the nightly builds are published. A repository of their own: an installed copy reads only the ten newest releases of
 /// [`REPO`], so a build a day there would push the stable release out of that list (and be announced everywhere a release is).
-const NIGHTLY_REPO: &str = "https://github.com/gelenmedya/rustyfiles-nightly";
+const NIGHTLY_REPO: &str = "https://github.com/harshasekhark/rustyfiles";
 /// AppUserModelID of the installed app (Velopack names shortcuts "velopack.<pack id>").
 pub const APP_ID: &str = "velopack.rustyfiles";
 
