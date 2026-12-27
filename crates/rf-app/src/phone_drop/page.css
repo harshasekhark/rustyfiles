@@ -1,0 +1,39 @@
+:root { --bg: #f6f6f8; --card: #fff; --text: #1b1b1f; --muted: #6b6b75; --accent: #c2541b; --line: #e2e2e8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121214; --card: #1d1d21; --text: #f1f1f4; --muted: #9c9ca6; --accent: #f08a4b; --line: #2e2e35; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header, main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 20px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 16px 0; }
+.muted { color: var(--muted); font-size: 14px; margin: 4px 0; }
+.warn { color: var(--accent); text-align: center; }
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 12px;
+  border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; text-align: center;
+}
+.drop.over { border-color: var(--accent); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.big { font-size: 18px; font-weight: 600; color: var(--accent); }
+textarea {
+  width: 100%; margin-top: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font: inherit; resize: vertical;
+}
+button {
+  width: 100%; margin-top: 8px; padding: 12px; border: 0; border-radius: 10px;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+}
+button:disabled { opacity: .5; }
+.list { list-style: none; margin: 12px 0 0; padding: 0; }
+.list li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.list li:first-child { border-top: 0; }
+.list a { color: var(--accent); font-weight: 600; text-decoration: none; word-break: break-all; }
+.name { word-break: break-all; }
+progress { width: 100%; height: 6px; }

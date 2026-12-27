@@ -50,6 +50,8 @@ mod settings_bundle;
 mod settings_transfer;
 mod donate;
 mod ferry;
+#[cfg(windows)]
+mod phone_drop;
 mod addon_look;
 mod addons;
 mod addons_page;
@@ -865,6 +867,9 @@ pub(crate) fn activate_main_services(cx: &mut App) {
     organizer::init(cx);
     // Ferry (off until the user turns it on): only the main process listens
     ferry::init(cx);
+    // Phone Drop (nothing listens until the user starts it from a folder's menu)
+    #[cfg(windows)]
+    phone_drop::init(cx);
     cx.background_spawn(async { crate::admin_helper::check_version() }).detach();
     #[cfg(windows)]
     cx.background_spawn(async { ctx_menu::find_bridge() }).detach();

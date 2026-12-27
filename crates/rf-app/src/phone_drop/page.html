@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Phone Drop</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Phone Drop</h1>
+  <p id="pc" class="muted">Connecting…</p>
+</header>
+
+<main>
+  <section>
+    <h2>Send to PC</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="pick" multiple>
+      <span class="big">Choose photos or files</span>
+      <span class="muted" id="dest">They are saved on the PC.</span>
+    </label>
+    <ul id="uploads" class="list"></ul>
+    <textarea id="text" rows="3" placeholder="Type or paste text for the PC"></textarea>
+    <button id="send-text" type="button">Send text</button>
+    <p id="text-status" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section id="from-pc" hidden>
+    <h2>From the PC</h2>
+    <div id="pc-text-box" hidden>
+      <textarea id="pc-text" rows="3" readonly></textarea>
+      <button id="copy" type="button">Copy text</button>
+      <p id="copy-status" class="muted" aria-live="polite"></p>
+    </div>
+    <ul id="files" class="list"></ul>
+  </section>
+
+  <p id="offline" class="warn" hidden>The PC stopped sharing, or this phone left its network.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

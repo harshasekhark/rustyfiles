@@ -1035,6 +1035,10 @@ impl FolderView {
         if !in_archive && crate::ferry::running(cx) {
             v.push(Item::sub(t!("Ferry ile gönder"), icon(L::Send), crate::ferry::menu_items(items, cx)));
         }
+        #[cfg(windows)]
+        if !in_archive && !rf_win::ftp::is_remote(dir) && dir.is_dir() {
+            v.push(crate::phone_drop::send_item(dir.to_path_buf(), items.to_vec()));
+        }
         if !self.is_search() && !in_archive && crate::bulk_rename::can_bulk_rename(items) {
             let b = items.to_vec();
             v.push(Item::action(t!("Toplu yeniden adlandır…"), icon(L::PencilLine), act(me, move |_, _, cx| cx.emit(FolderEvent::BulkRename(b.clone())))).hint("F2"));
@@ -1190,6 +1194,10 @@ impl FolderView {
         let in_archive = crate::archive_view::split(dir).is_some() && !dir.is_dir();
         if !in_archive && !shares {
             v.push(Item::action(t!("Kısayol yapıştır"), icon(L::ClipboardPaste), act(me, |v, w, cx| v.paste_shortcuts(w, cx))).enabled(rf_win::clipboard::has_files()));
+        }
+        #[cfg(windows)]
+        if !in_archive && !shares && !rf_win::ftp::is_remote(dir) && dir.is_dir() {
+            v.push(crate::phone_drop::receive_item(dir.to_path_buf()));
         }
         // HyperDownload installed: a link downloaded into this folder (it was only in the command palette)
         if !in_archive && !shares && !rf_win::ftp::is_remote(dir) && crate::addons::installed(crate::hyperdownload::ID).is_some() {
