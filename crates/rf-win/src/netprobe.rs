@@ -269,9 +269,75 @@ fn gateways() -> Vec<std::net::IpAddr> {
     out
 }
 
+/// This PC's address on its home or office network: the private IPv4 address of the adapter that is up and has a gateway, the one
+/// with the best route when several do (Wi-Fi and cable). Read from Windows' table of adapters (nothing goes over the network);
+/// adapters without a gateway (virtual switches, Bluetooth, an unplugged cable's 169.254 address) are left out.
+pub fn lan_ipv4() -> Option<std::net::Ipv4Addr> {
+    use windows::Win32::NetworkManagement::IpHelper::{GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH};
+    use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+    let flags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST;
+    let mut size = 16 * 1024u32;
+    let mut table: Vec<u64> = Vec::new();
+    let mut filled = false;
+    for _ in 0..4 {
+        table = vec![0u64; (size as usize).div_ceil(8)];
+        let code = unsafe { GetAdaptersAddresses(0, flags, None, Some(table.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH), &mut size) };
+        match code {
+            0 => {
+                filled = true;
+                break;
+            }
+            111 => continue,
+            _ => return None,
+        }
+    }
+    if !filled {
+        return None;
+    }
+    let mut best: Option<(u32, std::net::Ipv4Addr)> = None;
+    // SAFETY: Windows filled `table` with a linked list that lies inside it; it is read while `table` lives
+    unsafe {
+        let mut at = table.as_ptr() as *const IP_ADAPTER_ADDRESSES_LH;
+        while let Some(a) = at.as_ref() {
+            at = a.Next;
+            if a.OperStatus != IfOperStatusUp {
+                continue;
+            }
+            let mut has_gateway = false;
+            let mut g = a.FirstGatewayAddress;
+            while let Some(gw) = g.as_ref() {
+                has_gateway |= crate::sysstatus::network::ip_of(&gw.Address).is_some_and(|ip| !ip.is_unspecified());
+                g = gw.Next;
+            }
+            if !has_gateway {
+                continue;
+            }
+            let mut u = a.FirstUnicastAddress;
+            while let Some(addr) = u.as_ref() {
+                if let Some(std::net::IpAddr::V4(v4)) = crate::sysstatus::network::ip_of(&addr.Address)
+                    && v4.is_private()
+                    && best.is_none_or(|(m, _)| a.Ipv4Metric < m)
+                {
+                    best = Some((a.Ipv4Metric, v4));
+                }
+                u = addr.Next;
+            }
+        }
+    }
+    best.map(|(_, ip)| ip)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Prints what this machine reports (run with --nocapture); on a PC without a network it is None.
+    #[test]
+    fn the_lan_address_is_private_when_there_is_one() {
+        let ip = lan_ipv4();
+        eprintln!("lan_ipv4: {ip:?}");
+        assert!(ip.is_none_or(|ip| ip.is_private()));
+    }
 
     #[test]
     fn a_server_on_a_gateway_is_a_router() {

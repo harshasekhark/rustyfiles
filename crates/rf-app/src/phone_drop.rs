@@ -106,12 +106,8 @@ fn start(inbox: PathBuf, cx: &mut App) -> Result<Session, String> {
     if !inbox.is_dir() {
         return Err(t!("Bu klasöre dosya alınamaz.").to_string());
     }
-    // the PC's address on its network, as Windows reports it (no packet is sent to find it)
-    let ip: std::net::IpAddr = rf_win::sysstatus::network::read_once()
-        .address
-        .and_then(|a| a.parse().ok())
-        .filter(|ip: &std::net::IpAddr| server::allowed_peer(*ip) && !ip.is_loopback())
-        .ok_or_else(|| t!("Bu bilgisayar yerel bir ağa (Wi-Fi ya da kablo) bağlı değil.").to_string())?;
+    // the PC's address on its network, from Windows' table of adapters (no packet is sent to find it)
+    let ip = rf_win::netprobe::lan_ipv4().ok_or_else(|| t!("Bu bilgisayar yerel bir ağa (Wi-Fi ya da kablo) bağlı değil.").to_string())?;
     let token = random_hex(16).ok_or("no random numbers")?;
     let pc = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into());
     let server = server::Server::start(token.clone(), inbox.clone(), pc, false, move |e| {
@@ -135,6 +131,16 @@ pub(crate) fn stop(cx: &mut App) {
     if let Some(w) = pd.window.take() {
         let _ = w.update(cx, |_, window, _| window.remove_window());
     }
+}
+
+/// A button of the window itself: the session stops and the window is closed here, since a window cannot be updated from
+/// inside its own click (`stop` reaches it through its handle, which is busy then).
+fn close_from_inside(window: &mut Window, cx: &mut App) {
+    if cx.has_global::<PhoneDrop>() {
+        cx.global_mut::<PhoneDrop>().window = None;
+    }
+    stop(cx);
+    window.remove_window();
 }
 
 fn on_event(ev: server::Event, cx: &mut App) {
@@ -263,7 +269,7 @@ impl Render for DropView {
                     .hover(|s| s.bg(p.hover))
                     .tooltip(|_, cx| rf_ui::tooltip::label(t!("Durdur ve kapat"), cx))
                     .child(Icon::new(L::X).size(icon::SM).text_color(p.text_secondary))
-                    .on_click(|_, _, cx| stop(cx)),
+                    .on_click(|_, window, cx| close_from_inside(window, cx)),
             );
         let mut body = v_flex().w_full().p_4().gap_2().child(header);
         match (&pd.session, &pd.problem) {
@@ -312,7 +318,7 @@ impl Render for DropView {
                             .child(small_button("pd-open", &p, t!("Klasörü aç"), move |_, cx| {
                                 crate::workspace::route_ipc_shown(inbox.to_string_lossy().into_owned(), cx);
                             }))
-                            .child(small_button("pd-stop", &p, t!("Durdur"), |_, cx| stop(cx))),
+                            .child(small_button("pd-stop", &p, t!("Durdur"), |window, cx| close_from_inside(window, cx))),
                     )
                     .child(div().text_xs().text_color(p.text_secondary).whitespace_normal().child(t!(
                         "Bu kodu gören herkes, siz durdurana kadar bu ağdan dosya gönderebilir. Aktarım şifresizdir: yalnızca güvendiğiniz ağlarda kullanın. Yarım saat kullanılmazsa kendiliğinden durur."
@@ -323,7 +329,7 @@ impl Render for DropView {
                 body = body
                     .child(div().text_sm().whitespace_normal().child(t!("Telefonla aktarım başlatılamadı.")))
                     .child(div().text_xs().text_color(p.text_secondary).whitespace_normal().child(why))
-                    .child(h_flex().child(small_button("pd-close2", &p, t!("Kapat"), |_, cx| stop(cx))));
+                    .child(h_flex().child(small_button("pd-close2", &p, t!("Kapat"), |window, cx| close_from_inside(window, cx))));
             }
         }
         div().size_full().bg(p.popup_fill(self.surface, None)).text_color(p.text).child(body)
